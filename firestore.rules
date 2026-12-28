@@ -404,6 +404,7 @@ service cloud.firestore {
           'freeShippingThreshold', 'defaultShippingFee', 'returnWindowDays',
           'contactPhone', 'contactEmail', 'whatsappNumber', 'instagramHandle',
           'returnPolicyEn', 'returnPolicyAr', 'privacyPolicyEn', 'privacyPolicyAr',
+          'cloudinaryCloudName', 'cloudinaryUploadPreset',
           'updatedAt'
         ])
         && d.storeNameEn is string && d.storeNameEn.size() <= 100
@@ -421,6 +422,8 @@ service cloud.firestore {
         && isSafeOptionalString(d, 'returnPolicyAr', 4000)
         && isSafeOptionalString(d, 'privacyPolicyEn', 4000)
         && isSafeOptionalString(d, 'privacyPolicyAr', 4000)
+        && isSafeOptionalString(d, 'cloudinaryCloudName', 80)
+        && isSafeOptionalString(d, 'cloudinaryUploadPreset', 80)
         && d.updatedAt is timestamp;
     }
 
@@ -729,6 +732,27 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if hasPerm('manageReports') && isValidId(expenseId);
+    }
+
+    function isValidMedia(d) {
+      return d.keys().hasAll(['contentType', 'dataBase64', 'sizeBytes', 'uploadedBy', 'createdAt'])
+        && d.keys().hasOnly(['contentType', 'dataBase64', 'sizeBytes', 'uploadedBy', 'createdAt'])
+        && d.contentType in ['image/webp', 'image/jpeg', 'image/png']
+        && d.dataBase64 is string && d.dataBase64.size() >= 16 && d.dataBase64.size() <= 900000
+        && d.sizeBytes is int && d.sizeBytes >= 1 && d.sizeBytes <= 700000
+        && d.uploadedBy == request.auth.uid
+        && d.createdAt is timestamp;
+    }
+
+    match /productMedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if hasPerm('manageProducts') || hasPerm('manageBanners');
+      allow create: if (hasPerm('manageProducts') || hasPerm('manageBanners'))
+        && isValidId(mediaId)
+        && isValidMedia(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if hasPerm('manageProducts') || hasPerm('manageBanners');
     }
 
     match /storeSettings/{settingId} {

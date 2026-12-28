@@ -125,6 +125,9 @@ test('Inventory stock total and URL safety checks', () => {
   assert.equal(isSafeHttpUrl('https://example.com/photo.jpg'), true);
   assert.equal(isSafeHttpUrl('/src/assets/images/hero.jpg'), true);
   assert.equal(isSafeHttpUrl('/assets/hero_pink_boutique.jpg'), true);
+  assert.equal(isSafeHttpUrl('/api/media/med_1798419338659_a1b2c3d4e5f6'), true);
+  assert.equal(isSafeHttpUrl('/api/media/../secret'), false);
+  assert.equal(isSafeHttpUrl('/api/media/med_123?x=1'), false);
   assert.equal(isSafeHttpUrl('//evil.com/x.jpg'), false);
   assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
   assert.equal(isSafeHttpUrl('data:text/html,<script>'), false);

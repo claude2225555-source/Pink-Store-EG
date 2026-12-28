@@ -281,6 +281,8 @@ export interface StoreSettings {
   returnPolicyAr?: string;
   privacyPolicyEn?: string;
   privacyPolicyAr?: string;
+  cloudinaryCloudName?: string;
+  cloudinaryUploadPreset?: string;
   updatedAt?: unknown;
 }
 

@@ -2,6 +2,7 @@ import { onRequestGet as healthGet } from '../functions/api/health';
 import { onRequestGet as setupConfigGet } from '../functions/api/setup/config';
 import { onRequestPost as verifyOwnerEmailPost } from '../functions/api/setup/verify-owner-email';
 import { onRequestPost as validateOrderPost } from '../functions/api/orders/validate';
+import { onRequestGet as mediaGet } from '../functions/api/media/[id]';
 
 interface AssetsBinding {
   fetch(input: Request | URL | string): Promise<Response>;
@@ -47,6 +48,10 @@ export default {
     }
     if (pathname === '/api/orders/validate' && request.method === 'POST') {
       return validateOrderPost({ request });
+    }
+    if (pathname.startsWith('/api/media/') && request.method === 'GET') {
+      const mediaId = pathname.slice('/api/media/'.length);
+      return mediaGet(mediaId);
     }
     if (pathname.startsWith('/api/')) {
       return Response.json({ error: 'API endpoint not found' }, { status: 404 });

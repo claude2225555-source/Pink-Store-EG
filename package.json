@@ -10,7 +10,7 @@
     "build:admin": "vite build --config vite.admin.config.ts",
     "start": "tsx server.ts",
     "preview": "vite preview",
-    "test": "tsx --test src/shared/commerce.test.ts src/shared/permissions.test.ts scripts/deploy-config.test.ts",
+    "test": "tsx --test src/shared/commerce.test.ts src/shared/permissions.test.ts src/shared/routing.test.ts scripts/deploy-config.test.ts",
     "deploy:check": "tsx scripts/deploy-all.ts --check",
     "deploy:all": "tsx scripts/deploy-all.ts",
     "clean": "rm -rf dist dist-storefront dist-admin server.js",

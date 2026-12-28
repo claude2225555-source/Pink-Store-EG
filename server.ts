@@ -143,6 +143,40 @@ async function startServer() {
     res.json({ status: 'ok', service: 'pink-store-eg' });
   });
 
+  // Serve compressed product/banner/category images stored directly in Firestore productMedia
+  app.get('/api/media/:id', async (req, res) => {
+    const mediaId = String(req.params.id || '');
+    if (!/^[a-zA-Z0-9_\-]{6,128}$/.test(mediaId)) {
+      res.status(400).send('Invalid media ID');
+      return;
+    }
+    try {
+      const mediaDoc = await fetchPublicDoc('productMedia', mediaId);
+      if (!mediaDoc) {
+        res.status(404).send('Image not found');
+        return;
+      }
+      const contentType = String(mediaDoc.contentType || '');
+      const dataBase64 = String(mediaDoc.dataBase64 || '');
+      if (
+        !['image/webp', 'image/jpeg', 'image/png'].includes(contentType) ||
+        !dataBase64
+      ) {
+        res.status(500).send('Corrupt media record');
+        return;
+      }
+      const buffer = Buffer.from(dataBase64, 'base64');
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Length', String(buffer.byteLength));
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(buffer);
+    } catch (err) {
+      console.error('Media proxy error:', err);
+      res.status(503).send('Unable to load image right now');
+    }
+  });
+
   // Optional server-side owner email lock (configured via INITIAL_OWNER_EMAIL env var)
   app.get('/api/setup/config', (_req, res) => {
     const configured = (process.env.INITIAL_OWNER_EMAIL || '').trim();

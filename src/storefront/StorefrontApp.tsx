@@ -13,6 +13,7 @@ import type {
 } from '../shared/types';
 import { pickLocalized } from '../shared/i18n';
 import { detectInitialLanguage } from '../shared/commerce';
+import { routeToSearch, searchToRoute } from '../shared/routing';
 import { Header, type StorefrontRoute } from './components/Header';
 import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
@@ -45,7 +46,13 @@ export default function StorefrontApp() {
       return 'en';
     }
   });
-  const [route, setRoute] = useState<StorefrontRoute>({ page: 'home' });
+  const [route, setRoute] = useState<StorefrontRoute>(() => {
+    try {
+      return searchToRoute(window.location.search);
+    } catch {
+      return { page: 'home' };
+    }
+  });
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
@@ -147,8 +154,27 @@ export default function StorefrontApp() {
     };
   }, []);
 
+  useEffect(() => {
+    const handlePopState = () => {
+      setRoute(searchToRoute(window.location.search));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const navigate = (next: StorefrontRoute) => {
     setRoute(next);
+    try {
+      const nextSearch = routeToSearch(next);
+      const nextUrl = `${window.location.pathname}${nextSearch}`;
+      const curUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl !== curUrl) {
+        window.history.pushState(null, '', nextUrl);
+      }
+    } catch {
+      // Ignore history API errors in restricted iframes
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

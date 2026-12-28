@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload } from 'lucide-react';
 import { db } from '../../shared/firebase';
-import type { Category, Language } from '../../shared/types';
+import type { Category, Language, StoreSettings } from '../../shared/types';
 import { slugify } from '../../shared/commerce';
+import { formatUploadError, uploadStoreImage } from '../../shared/imageUpload';
 import { pickLocalized } from '../../shared/i18n';
 
 interface Props {
   lang: Language;
+  currentUid: string;
   categories: Category[];
+  storeSettings?: StoreSettings | null;
 }
 
-export function CategoriesView({ lang, categories }: Props) {
+export function CategoriesView({ lang, currentUid, categories, storeSettings = null }: Props) {
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const [nameEn, setNameEn] = useState('');
   const [nameAr, setNameAr] = useState('');
@@ -20,6 +23,8 @@ export function CategoriesView({ lang, categories }: Props) {
   const [imageUrl, setImageUrl] = useState('');
   const [sortOrder, setSortOrder] = useState('0');
   const [active, setActive] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const openNew = () => {
@@ -42,11 +47,32 @@ export function CategoriesView({ lang, categories }: Props) {
     setImageUrl(cat.imageUrl || '');
     setSortOrder(String(cat.sortOrder));
     setActive(cat.active);
+    setError('');
+  };
+
+  const handleUploadImage = async (file: File) => {
+    setUploading(true);
+    setError('');
+    try {
+      const url = await uploadStoreImage({
+        file,
+        db,
+        uploadedBy: currentUid,
+        storeSettings,
+        folder: 'pink-store-eg/categories',
+      });
+      setImageUrl(url);
+    } catch (err) {
+      setError(formatUploadError(err, lang));
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setError('');
     try {
       const isNew = editing === 'new';
       const id = isNew ? `cat_${Date.now()}` : (editing as Category).id;
@@ -63,6 +89,8 @@ export function CategoriesView({ lang, categories }: Props) {
         updatedAt: serverTimestamp(),
       });
       setEditing(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save category.');
     } finally {
       setSaving(false);
     }
@@ -88,6 +116,11 @@ export function CategoriesView({ lang, categories }: Props) {
 
       {editing && (
         <form onSubmit={handleSave} className="bg-white border border-[#F2BCD3] p-6 space-y-4">
+          {error && (
+            <div role="alert" className="p-3 bg-[#FEF3F2] border border-[#FECDCA] text-xs text-[#B42318]">
+              {error}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <input
               type="text"
@@ -106,13 +139,30 @@ export function CategoriesView({ lang, categories }: Props) {
               onChange={(e) => setNameAr(e.target.value)}
               className="px-3 py-2 border border-[#F2BCD3] text-sm"
             />
-            <input
-              type="url"
-              placeholder="Image URL (optional HTTPS)"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="px-3 py-2 border border-[#F2BCD3] text-sm"
-            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Image URL (or click Upload)"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                className="flex-1 min-w-0 px-3 py-2 border border-[#F2BCD3] text-sm"
+              />
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#D81B78] text-white text-xs font-medium hover:bg-[#B81264] cursor-pointer whitespace-nowrap shrink-0">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{uploading ? '...' : lang === 'ar' ? 'رفع' : 'Upload'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleUploadImage(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
             <input
               type="number"
               min="0"

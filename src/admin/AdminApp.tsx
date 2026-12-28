@@ -615,7 +615,13 @@ export default function AdminApp() {
           )}
           {tab === 'products' &&
             hasAdminPermission(currentAdmin.role, currentAdmin.permissions, currentAdmin.active, 'manageProducts') && (
-              <ProductsView lang={lang} products={products} categories={categories} />
+              <ProductsView
+                lang={lang}
+                currentUid={user.uid}
+                products={products}
+                categories={categories}
+                storeSettings={storeSettings}
+              />
             )}
           {tab === 'inventory' &&
             hasAdminPermission(currentAdmin.role, currentAdmin.permissions, currentAdmin.active, 'manageInventory') && (
@@ -623,7 +629,12 @@ export default function AdminApp() {
             )}
           {tab === 'categories' &&
             hasAdminPermission(currentAdmin.role, currentAdmin.permissions, currentAdmin.active, 'manageProducts') && (
-              <CategoriesView lang={lang} categories={categories} />
+              <CategoriesView
+                lang={lang}
+                currentUid={user.uid}
+                categories={categories}
+                storeSettings={storeSettings}
+              />
             )}
           {tab === 'orders' && canOrders && (
             <OrdersView
@@ -649,6 +660,7 @@ export default function AdminApp() {
             hasAdminPermission(currentAdmin.role, currentAdmin.permissions, currentAdmin.active, 'manageBanners') && (
               <BannersView
                 lang={lang}
+                currentUid={user.uid}
                 banners={banners}
                 storeSettings={storeSettings}
               />

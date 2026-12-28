@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import { db } from '../../shared/firebase';
 import type { Banner, Language, StoreSettings } from '../../shared/types';
+import { formatUploadError, uploadStoreImage } from '../../shared/imageUpload';
 import { pickLocalized } from '../../shared/i18n';
 
 interface Props {
   lang: Language;
+  currentUid: string;
   banners: Banner[];
   storeSettings: StoreSettings | null;
 }
 
-export function BannersView({ lang, banners, storeSettings }: Props) {
+export function BannersView({ lang, currentUid, banners, storeSettings }: Props) {
   const [titleEn, setTitleEn] = useState('');
   const [titleAr, setTitleAr] = useState('');
   const [subtitleEn, setSubtitleEn] = useState('');
@@ -32,6 +34,9 @@ export function BannersView({ lang, banners, storeSettings }: Props) {
   const [returnPolicyAr, setReturnPolicyAr] = useState('');
   const [privacyPolicyEn, setPrivacyPolicyEn] = useState('');
   const [privacyPolicyAr, setPrivacyPolicyAr] = useState('');
+  const [cloudinaryCloudName, setCloudinaryCloudName] = useState('');
+  const [cloudinaryUploadPreset, setCloudinaryUploadPreset] = useState('');
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -47,8 +52,37 @@ export function BannersView({ lang, banners, storeSettings }: Props) {
       setReturnPolicyAr(storeSettings.returnPolicyAr || '');
       setPrivacyPolicyEn(storeSettings.privacyPolicyEn || '');
       setPrivacyPolicyAr(storeSettings.privacyPolicyAr || '');
+      setCloudinaryCloudName(storeSettings.cloudinaryCloudName || '');
+      setCloudinaryUploadPreset(storeSettings.cloudinaryUploadPreset || '');
     }
   }, [storeSettings]);
+
+  const handleBannerUpload = async (file: File) => {
+    setUploadingBanner(true);
+    setError('');
+    try {
+      const effectiveSettings =
+        cloudinaryCloudName.trim() && cloudinaryUploadPreset.trim()
+          ? {
+              cloudinaryCloudName: cloudinaryCloudName.trim(),
+              cloudinaryUploadPreset: cloudinaryUploadPreset.trim(),
+            }
+          : storeSettings;
+
+      const url = await uploadStoreImage({
+        file,
+        db,
+        uploadedBy: currentUid,
+        storeSettings: effectiveSettings,
+        folder: 'pink-store-eg/banners',
+      });
+      setImageUrl(url);
+    } catch (err) {
+      setError(formatUploadError(err, lang));
+    } finally {
+      setUploadingBanner(false);
+    }
+  };
 
   const handleSaveBanner = async (e: FormEvent) => {
     e.preventDefault();
@@ -113,6 +147,8 @@ export function BannersView({ lang, banners, storeSettings }: Props) {
           returnPolicyAr: returnPolicyAr.trim(),
           privacyPolicyEn: privacyPolicyEn.trim(),
           privacyPolicyAr: privacyPolicyAr.trim(),
+          cloudinaryCloudName: cloudinaryCloudName.trim(),
+          cloudinaryUploadPreset: cloudinaryUploadPreset.trim(),
           updatedAt: serverTimestamp(),
         },
         { merge: true },
@@ -150,7 +186,24 @@ export function BannersView({ lang, banners, storeSettings }: Props) {
             <input required dir="rtl" placeholder="العنوان (AR)" value={titleAr} onChange={(e) => setTitleAr(e.target.value)} className="px-3 py-2 border border-[#F2BCD3] text-sm" />
             <input placeholder="Subtitle (EN)" value={subtitleEn} onChange={(e) => setSubtitleEn(e.target.value)} className="px-3 py-2 border border-[#F2BCD3] text-sm" />
             <input dir="rtl" placeholder="الوصف المختصر (AR)" value={subtitleAr} onChange={(e) => setSubtitleAr(e.target.value)} className="px-3 py-2 border border-[#F2BCD3] text-sm" />
-            <input type="url" placeholder="Banner Image URL (HTTPS)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className="px-3 py-2 border border-[#F2BCD3] text-sm" />
+            <div className="flex gap-2">
+              <input type="text" placeholder="Banner Image URL (or click Upload)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className="flex-1 min-w-0 px-3 py-2 border border-[#F2BCD3] text-sm" />
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#D81B78] text-white text-xs font-medium hover:bg-[#B81264] cursor-pointer whitespace-nowrap shrink-0">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{uploadingBanner ? '...' : lang === 'ar' ? 'رفع' : 'Upload'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={uploadingBanner}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleBannerUpload(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
             <select value={placement} onChange={(e) => setPlacement(e.target.value as 'hero' | 'secondary')} className="px-3 py-2 border border-[#F2BCD3] bg-white text-sm">
               <option value="hero">Hero Banner</option>
               <option value="secondary">Secondary Banner</option>
@@ -249,6 +302,36 @@ export function BannersView({ lang, banners, storeSettings }: Props) {
               placeholder="سياسة الخصوصية (بالعربية)"
               value={privacyPolicyAr}
               onChange={(e) => setPrivacyPolicyAr(e.target.value)}
+              className="px-3 py-2 border border-[#F2BCD3] text-sm"
+            />
+          </div>
+        </div>
+        <div className="pt-4 border-t border-[#F7D0E1] space-y-3">
+          <div>
+            <h3 className="text-xs font-semibold text-[#590D35]">
+              {lang === 'ar'
+                ? 'رفع الصور المباشر (اختياري: Cloudinary)'
+                : 'External Image Hosting (Optional: Cloudinary)'}
+            </h3>
+            <p className="text-[11px] text-[#A14573] mt-0.5">
+              {lang === 'ar'
+                ? 'رفع الصور من الموبايل شغال مباشرة وبدون أي إعدادات. الحقول دي اختيارية تماماً لو حبيتي مستقبلاً تستخدمي حساب Cloudinary.'
+                : 'Direct image upload already works out of the box with no setup. These fields are completely optional if you ever want external Cloudinary hosting.'}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input
+              maxLength={80}
+              placeholder="Cloudinary Cloud Name (e.g. dxyz1234)"
+              value={cloudinaryCloudName}
+              onChange={(e) => setCloudinaryCloudName(e.target.value)}
+              className="px-3 py-2 border border-[#F2BCD3] text-sm"
+            />
+            <input
+              maxLength={80}
+              placeholder="Unsigned Upload Preset (e.g. pink_store)"
+              value={cloudinaryUploadPreset}
+              onChange={(e) => setCloudinaryUploadPreset(e.target.value)}
               className="px-3 py-2 border border-[#F2BCD3] text-sm"
             />
           </div>

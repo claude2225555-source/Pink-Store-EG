@@ -1,20 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { Plus, Pencil, Trash2, Upload, X } from 'lucide-react';
-import { db, storage } from '../../shared/firebase';
-import type { Category, InventoryRecord, InventoryVariant, Language, Product, ProductColor } from '../../shared/types';
-import { computeTotalStock, formatEGP, makeVariantKey, slugify } from '../../shared/commerce';
+import { db } from '../../shared/firebase';
+import type { Category, InventoryRecord, InventoryVariant, Language, Product, ProductColor, StoreSettings } from '../../shared/types';
+import { computeTotalStock, formatEGP, isSafeHttpUrl, makeVariantKey, slugify } from '../../shared/commerce';
+import { formatUploadError, uploadStoreImage } from '../../shared/imageUpload';
 import { ImageWithFallback } from '../../shared/ImageWithFallback';
 import { pickLocalized } from '../../shared/i18n';
 
 interface Props {
   lang: Language;
+  currentUid: string;
   products: Product[];
   categories: Category[];
+  storeSettings?: StoreSettings | null;
 }
 
-export function ProductsView({ lang, products, categories }: Props) {
+export function ProductsView({ lang, currentUid, products, categories, storeSettings = null }: Props) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
 
@@ -86,39 +88,57 @@ export function ProductsView({ lang, products, categories }: Props) {
     setInfo('');
   };
 
-  const handleUploadFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setError('Please select a valid image file.');
+  const handleUploadFiles = async (fileList: FileList) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    const remainingSlots = Math.max(0, 12 - images.length);
+    if (remainingSlots === 0) {
+      setError(lang === 'ar' ? 'الحد الأقصى 12 صورة للمنتج الواحد.' : 'Maximum of 12 images per product.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be smaller than 5MB.');
-      return;
-    }
+
+    const toUpload = files.slice(0, remainingSlots);
     setUploading(true);
     setError('');
-    try {
-      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const storageRef = ref(storage, `products/${Date.now()}_${cleanName}`);
-      await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(storageRef);
-      setImages((prev) => [...prev.slice(0, 11), url]);
-      setInfo(lang === 'ar' ? 'تم رفع الصورة بنجاح.' : 'Image uploaded successfully.');
-    } catch (err) {
-      setError(
-        lang === 'ar'
-          ? 'تعذر رفع الصورة إلى Firebase Storage. تأكدي من تفعيل Storage في Firebase Console أو أضيفي رابط الصورة مباشرة (HTTPS).'
-          : `Storage upload unavailable (${err instanceof Error ? err.message : 'not enabled'}). Enable Firebase Storage in your console or paste an HTTPS image URL below.`,
-      );
-    } finally {
-      setUploading(false);
+    setInfo('');
+
+    const uploadedUrls: string[] = [];
+    let lastError: unknown = null;
+
+    for (const file of toUpload) {
+      try {
+        const url = await uploadStoreImage({
+          file,
+          db,
+          uploadedBy: currentUid,
+          storeSettings,
+          folder: 'pink-store-eg/products',
+        });
+        uploadedUrls.push(url);
+      } catch (err) {
+        lastError = err;
+      }
     }
+
+    if (uploadedUrls.length > 0) {
+      setImages((prev) => [...prev, ...uploadedUrls].slice(0, 12));
+      setInfo(
+        lang === 'ar'
+          ? `تم رفع ${uploadedUrls.length} صورة بنجاح.`
+          : `Uploaded ${uploadedUrls.length} image${uploadedUrls.length === 1 ? '' : 's'} successfully.`,
+      );
+    }
+    if (lastError) {
+      setError(formatUploadError(lastError, lang));
+    }
+    setUploading(false);
   };
 
   const addImageUrl = () => {
     const u = imageUrlInput.trim();
-    if (!u.startsWith('https://') && !u.startsWith('http://') && !u.startsWith('/src/assets/')) {
-      setError('Please enter a valid http(s) image URL.');
+    if (!isSafeHttpUrl(u)) {
+      setError(lang === 'ar' ? 'يرجى إدخال رابط صورة صحيح يبدأ بـ https://' : 'Please enter a valid http(s) image URL.');
       return;
     }
     setError('');
@@ -513,24 +533,30 @@ export function ProductsView({ lang, products, categories }: Props) {
               Product Images (up to 12)
             </label>
             <div className="flex flex-wrap gap-2">
-              <label className="inline-flex items-center gap-2 px-4 py-2 border border-[#F2BCD3] bg-[#FCE4EE] text-xs font-medium text-[#590D35] hover:border-[#D81B78] cursor-pointer">
+              <label className="inline-flex items-center gap-2 px-4 py-2 bg-[#D81B78] text-white text-xs font-medium hover:bg-[#B81264] cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
-                <span>{uploading ? 'Uploading...' : 'Upload Image File'}</span>
+                <span>
+                  {uploading
+                    ? lang === 'ar' ? 'جاري رفع الصور...' : 'Uploading...'
+                    : lang === 'ar' ? 'رفع صور من الموبايل / الجهاز' : 'Upload Images'}
+                </span>
                 <input
                   type="file"
                   accept="image/*"
+                  multiple
                   disabled={uploading}
                   className="hidden"
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleUploadFile(file);
+                    if (e.target.files && e.target.files.length > 0) {
+                      void handleUploadFiles(e.target.files);
+                    }
                     e.target.value = '';
                   }}
                 />
               </label>
               <input
-                type="url"
-                placeholder="Or paste HTTPS image URL..."
+                type="text"
+                placeholder={lang === 'ar' ? 'أو الصقي رابط صورة (HTTPS)...' : 'Or paste HTTPS image URL...'}
                 value={imageUrlInput}
                 onChange={(e) => setImageUrlInput(e.target.value)}
                 className="flex-1 min-w-[200px] px-3 py-2 border border-[#F2BCD3] text-sm"
@@ -538,9 +564,9 @@ export function ProductsView({ lang, products, categories }: Props) {
               <button
                 type="button"
                 onClick={addImageUrl}
-                className="px-4 py-2 bg-[#D81B78] text-white text-xs font-medium hover:bg-[#B81264] cursor-pointer"
+                className="px-4 py-2 border border-[#D81B78] text-[#B81264] text-xs font-medium hover:bg-[#FAD4E5] cursor-pointer"
               >
-                Add URL
+                {lang === 'ar' ? 'إضافة رابط' : 'Add URL'}
               </button>
             </div>
             {images.length > 0 && (
