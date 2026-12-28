@@ -218,7 +218,7 @@ export function buildCsv(headers: string[], rows: unknown[][]): string {
 
 export function isSafeHttpUrl(url: string): boolean {
   if (!url) return false;
-  if (url.startsWith('/src/assets/')) return true;
+  if (url.startsWith('/src/assets/') || url.startsWith('/assets/')) return true;
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';

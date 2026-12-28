@@ -16,7 +16,7 @@ export function ImageWithFallback({ src, alt, className = '', fallbackLabel }: P
   if (!valid) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#F7E8EE] via-[#FBF8F8] to-[#EFE7E9] text-[#8E7780] p-4 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#FAD4E5] via-[#FCE4EE] to-[#F8CFE1] text-[#A14573] p-4 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
