@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Cairo", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Pink Store EG — Signature Pink Brand Palette */
+  --color-beige-canvas: #FCE4EE;
+  --color-beige-surface: #F8CFE1;
+  --color-beige-border: #F2BCD3;
+  --color-beige-divider: #F7D0E1;
+
+  --color-pink-soft: #FAD4E5;
+  --color-pink-blush: #F48FB9;
+  --color-pink-accent: #D81B78;
+  --color-pink-accent-hover: #B81264;
+
+  --color-brown-dark: #590D35;
+  --color-brown-hover: #400725;
+  --color-brown-medium: #852E5B;
+  --color-brown-muted: #A14573;
+
+  /* Brand aliases */
+  --color-rose-brand: #D81B78;
+  --color-rose-hover: #B81264;
+  --color-rose-soft: #FAD4E5;
+  --color-blush-canvas: #FCE4EE;
+  --color-stone-border: #F2BCD3;
+  --color-ink-primary: #590D35;
+  --color-ink-secondary: #852E5B;
+  --color-ink-muted: #A14573;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #FCE4EE;
+    color: #590D35;
+  }
+
+  html[dir="rtl"] {
+    font-family: var(--font-arabic);
+  }
+
+  html[dir="rtl"] .font-display {
+    font-family: var(--font-arabic);
+    letter-spacing: 0 !important;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

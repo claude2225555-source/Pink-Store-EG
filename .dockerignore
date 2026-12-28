@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-storefront
+dist-admin
+.git
+.aistudio
+.env*
+*.log
+public
+src/admin
+src/storefront
+src/assets

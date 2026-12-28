@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "default": "gen-lang-client-0298683696"
+  },
+  "targets": {
+    "gen-lang-client-0298683696": {
+      "hosting": {
+        "storefront": ["pink-store-eg-shop"],
+        "admin": ["pink-store-eg-admin"]
+      }
+    }
+  }
+}

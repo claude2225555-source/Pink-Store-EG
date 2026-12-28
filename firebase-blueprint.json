@@ -1,0 +1,353 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Catalog fashion item sold in Pink Store EG with bilingual copy, variants, pricing in EGP, and aggregate stock.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "descriptionEn": { "type": "string", "maxLength": 4000 },
+        "descriptionAr": { "type": "string", "maxLength": 4000 },
+        "slug": { "type": "string", "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "sku": { "type": "string", "maxLength": 64 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "images": { "type": "array" },
+        "sizes": { "type": "array" },
+        "colors": { "type": "array" },
+        "totalStock": { "type": "integer" },
+        "featured": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameAr", "categoryId", "price", "images", "sizes", "colors", "totalStock", "featured", "isNewArrival", "active", "createdAt", "updatedAt"]
+    },
+    "Inventory": {
+      "title": "Inventory",
+      "description": "Per-product variant stock matrix (size and color combinations) synced with product totalStock.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "productNameEn": { "type": "string", "maxLength": 140 },
+        "productNameAr": { "type": "string", "maxLength": 140 },
+        "variants": { "type": "array" },
+        "totalStock": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "variants", "totalStock", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Bilingual product category for organizing the Pink Store EG catalog.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "descriptionEn": { "type": "string", "maxLength": 500 },
+        "descriptionAr": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameAr", "slug", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Authenticated customer profile and private contact information (PII isolated to owner or admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "defaultGovernorate": { "type": "string", "maxLength": 80 },
+        "defaultAddress": { "type": "string", "maxLength": 400 },
+        "orderCount": { "type": "integer" },
+        "totalSpent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "orderCount", "totalSpent", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer or guest Cash-on-Delivery order with validated EGP totals and status lifecycle.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 32 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "isGuest": { "type": "boolean" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "governorateId": { "type": "string", "maxLength": 64 },
+        "governorateEn": { "type": "string", "maxLength": 80 },
+        "governorateAr": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "paymentMethod": { "type": "string", "enum": ["cod"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "collected", "refunded"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"] },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "shippingFee": { "type": "number" },
+        "total": { "type": "number" },
+        "itemCount": { "type": "integer" },
+        "trackingKey": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "isGuest", "customerName", "customerPhone", "governorateId", "governorateEn", "governorateAr", "address", "paymentMethod", "paymentStatus", "status", "subtotal", "discount", "shippingFee", "total", "itemCount", "trackingKey", "createdAt", "updatedAt"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Line item stored under /orders/{orderId}/items/{itemId}.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "productNameEn": { "type": "string", "maxLength": 140 },
+        "productNameAr": { "type": "string", "maxLength": 140 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "size": { "type": "string", "maxLength": 32 },
+        "color": { "type": "string", "maxLength": 40 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "unitPrice": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "lineTotal": { "type": "number" }
+      },
+      "required": ["productId", "productNameEn", "productNameAr", "unitPrice", "quantity", "lineTotal"]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Non-PII public lookup document keyed by SHA-256 hash of orderNumber:normalizedPhone so guests can track order status safely without exposing personal data.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"] },
+        "paymentMethod": { "type": "string", "enum": ["cod"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "collected", "refunded"] },
+        "governorateEn": { "type": "string", "maxLength": 80 },
+        "governorateAr": { "type": "string", "maxLength": 80 },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "shippingFee": { "type": "number" },
+        "total": { "type": "number" },
+        "itemCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "status", "paymentMethod", "paymentStatus", "governorateEn", "governorateAr", "subtotal", "discount", "shippingFee", "total", "itemCount", "createdAt", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount coupon code validated by order total and expiry.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["percentage", "fixed"] },
+        "value": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "usageLimit": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "expiresAt": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "type", "value", "minOrderAmount", "usageLimit", "usedCount", "active", "createdAt", "updatedAt"]
+    },
+    "ShippingSetting": {
+      "title": "ShippingSetting",
+      "description": "Delivery fee and SLA configuration per Egyptian governorate.",
+      "type": "object",
+      "properties": {
+        "governorateId": { "type": "string", "maxLength": 64 },
+        "governorateEn": { "type": "string", "maxLength": 80 },
+        "governorateAr": { "type": "string", "maxLength": 80 },
+        "fee": { "type": "number" },
+        "estimatedDaysEn": { "type": "string", "maxLength": 60 },
+        "estimatedDaysAr": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["governorateId", "governorateEn", "governorateAr", "fee", "estimatedDaysEn", "estimatedDaysAr", "active", "updatedAt"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage hero or secondary campaign banner managed by admin.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subtitleEn": { "type": "string", "maxLength": 300 },
+        "subtitleAr": { "type": "string", "maxLength": 300 },
+        "ctaLabelEn": { "type": "string", "maxLength": 60 },
+        "ctaLabelAr": { "type": "string", "maxLength": 60 },
+        "ctaLink": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "placement": { "type": "string", "enum": ["hero", "secondary"] },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleEn", "titleAr", "placement", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Pink Store EG staff record keyed by Firebase Auth UID with role and granular permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin", "employee"] },
+        "permissions": { "type": "object" },
+        "active": { "type": "boolean" },
+        "invitedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "permissions", "active", "createdAt", "updatedAt"]
+    },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Email invitation keyed by lowercase SHA-256 hash of invited email so users can securely claim their assigned role and permissions.",
+      "type": "object",
+      "properties": {
+        "inviteKey": { "type": "string", "maxLength": 64 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin", "employee"] },
+        "permissions": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"] },
+        "invitedBy": { "type": "string", "maxLength": 128 },
+        "acceptedUid": { "type": "string", "maxLength": 128 },
+        "acceptedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteKey", "email", "displayName", "role", "permissions", "status", "invitedBy", "createdAt", "updatedAt"]
+    },
+    "OwnerSetup": {
+      "title": "OwnerSetup",
+      "description": "One-time immutable lock document written atomically when the first store owner is securely configured.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "initializedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initialized", "ownerUid", "ownerEmail", "initializedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business expense entry recorded by store administrators for profit and CSV reporting.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["inventory", "marketing", "shipping", "packaging", "rent", "salaries", "software", "other"] },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "date", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public store configuration such as free shipping threshold, announcement bar, contact phone, and return policy window.",
+      "type": "object",
+      "properties": {
+        "storeNameEn": { "type": "string", "maxLength": 100 },
+        "storeNameAr": { "type": "string", "maxLength": 100 },
+        "announcementEn": { "type": "string", "maxLength": 180 },
+        "announcementAr": { "type": "string", "maxLength": 180 },
+        "freeShippingThreshold": { "type": "number" },
+        "defaultShippingFee": { "type": "number" },
+        "returnWindowDays": { "type": "integer" },
+        "contactPhone": { "type": "string", "maxLength": 32 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeNameEn", "storeNameAr", "freeShippingThreshold", "defaultShippingFee", "returnWindowDays", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Publicly readable catalog products; writable only by administrators (or bounded stock decrement during order placement)."
+    },
+    "/inventory/{productId}": {
+      "schema": { "$ref": "Inventory" },
+      "description": "Variant-level stock quantities keyed by product ID."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "Category" },
+      "description": "Publicly readable bilingual categories; writable only by administrators."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "Customer" },
+      "description": "Private customer PII profile documents accessible only by owner or administrator."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Customer and guest orders; readable only by order owner or administrator."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "OrderItem" },
+      "description": "Subcollection of order line items inheriting parent order access."
+    },
+    "/orderTracking/{trackingKey}": {
+      "schema": { "$ref": "OrderTracking" },
+      "description": "Non-PII order status tracking docs keyed by SHA-256 hash of orderNumber:normalizedPhone."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "Coupon" },
+      "description": "Discount coupons keyed by uppercase code; get allowed for code redemption, list/write admin only."
+    },
+    "/shippingSettings/{governorateId}": {
+      "schema": { "$ref": "ShippingSetting" },
+      "description": "Publicly readable Egyptian governorate shipping fees; writable only by administrators."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "Banner" },
+      "description": "Homepage banners; publicly readable, writable only by administrators."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Authorized owner/admin/employee records keyed by Firebase Auth UID; strictly isolated from customers."
+    },
+    "/adminInvites/{inviteKey}": {
+      "schema": { "$ref": "AdminInvite" },
+      "description": "Pending and processed team invitations keyed by SHA-256 hash of lowercase email."
+    },
+    "/systemConfig/{configId}": {
+      "schema": { "$ref": "OwnerSetup" },
+      "description": "Immutable one-time owner bootstrap lock document (ownerSetup)."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "Expense" },
+      "description": "Admin-only business expense ledger entries."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "StoreSettings" },
+      "description": "Public store configuration doc (general); writable only by administrators."
+    }
+  }
+}

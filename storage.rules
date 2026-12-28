@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Public storefront catalog images (read-only for shoppers).
+    // Note: Firebase Storage Rules cannot query a named (non-default) Firestore database
+    // via firestore.get(). Write access is strictly fail-closed behind the
+    // `pinkStoreAdmin == true` Firebase Auth custom claim so regular customers
+    // can never upload, overwrite, or delete catalog images.
+    function isStorageAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.pinkStoreAdmin == true;
+    }
+
+    function isValidCatalogImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|avif|gif)');
+    }
+
+    match /products/{fileName} {
+      allow read: if true;
+      allow create, update: if isStorageAdmin() && isValidCatalogImage();
+      allow delete: if isStorageAdmin();
+    }
+
+    match /banners/{fileName} {
+      allow read: if true;
+      allow create, update: if isStorageAdmin() && isValidCatalogImage();
+      allow delete: if isStorageAdmin();
+    }
+
+    // Deny everything else by default.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
