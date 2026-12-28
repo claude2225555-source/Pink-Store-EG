@@ -23,6 +23,23 @@ export default defineConfig({
         if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
           fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
         }
+        if (fs.existsSync(distDir)) {
+          fs.writeFileSync(
+            path.join(distDir, '_headers'),
+            [
+              '/*',
+              '  X-Content-Type-Options: nosniff',
+              '  X-Frame-Options: SAMEORIGIN',
+              '  Referrer-Policy: strict-origin-when-cross-origin',
+              '  Cross-Origin-Opener-Policy: same-origin-allow-popups',
+              '',
+              '/assets/*',
+              '  Cache-Control: public, max-age=31536000, immutable',
+              '',
+            ].join('\n'),
+            'utf-8',
+          );
+        }
       },
     },
   ],

@@ -34,6 +34,22 @@ export default defineConfig({
             'User-agent: *\nDisallow: /\n',
             'utf-8',
           );
+          fs.writeFileSync(
+            path.join(distDir, '_headers'),
+            [
+              '/*',
+              '  X-Robots-Tag: noindex, nofollow, noarchive',
+              '  X-Content-Type-Options: nosniff',
+              '  X-Frame-Options: DENY',
+              '  Referrer-Policy: strict-origin-when-cross-origin',
+              '  Cross-Origin-Opener-Policy: same-origin-allow-popups',
+              '',
+              '/assets/*',
+              '  Cache-Control: public, max-age=31536000, immutable',
+              '',
+            ].join('\n'),
+            'utf-8',
+          );
         }
       },
     },

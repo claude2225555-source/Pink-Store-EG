@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: pink-store-eg-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: INITIAL_OWNER_EMAIL
+        sync: false
