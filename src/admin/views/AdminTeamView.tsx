@@ -7,6 +7,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
+  AlertTriangle,
   Check,
   Copy,
   Edit3,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { db } from '../../shared/firebase';
+import { resetStoreTestData } from '../resetStoreData';
 import {
   canManageTargetUser,
   countActivePermissions,
@@ -72,6 +74,45 @@ export function AdminTeamView({ lang, currentAdmin, admins, invites }: Props) {
   );
   const [savingEdit, setSavingEdit] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Owner-only reset test data state
+  const [showResetBox, setShowResetBox] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetIncludeShipping, setResetIncludeShipping] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  const handleResetTestData = async () => {
+    if (!isOwner || resetConfirmText.trim().toUpperCase() !== 'RESET') return;
+    setResetting(true);
+    setFeedback(null);
+    try {
+      const summary = await resetStoreTestData(db, {
+        includeShipping: resetIncludeShipping,
+      });
+      setShowResetBox(false);
+      setResetConfirmText('');
+      setResetIncludeShipping(false);
+      setFeedback({
+        type: 'ok',
+        text:
+          lang === 'ar'
+            ? `تم تصفير المتجر بنجاح (${summary.deletedCount} سجل محذوف). الموقع الآن جاهز للتسليم بصفر منتجات وصفر أرقام.`
+            : `Store reset complete (${summary.deletedCount} records deleted). Ready for handover with zero test products or metrics.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text:
+          err instanceof Error
+            ? err.message
+            : lang === 'ar'
+              ? 'تعذر تصفير البيانات. تأكدي من صلاحيات حساب المالك.'
+              : 'Failed to reset test data.',
+      });
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const adminPortalUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin';
@@ -782,6 +823,104 @@ export function AdminTeamView({ lang, currentAdmin, admins, invites }: Props) {
           </table>
         </div>
       </section>
+
+      {/* Owner-Only Pre-Handover Reset */}
+      {isOwner && (
+        <section className="bg-white border border-[#FECDCA] p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#B42318] shrink-0 mt-0.5" strokeWidth={1.8} />
+            <div className="flex-1 min-w-0">
+              <h2 className="text-sm font-semibold text-[#B42318]">
+                {lang === 'ar'
+                  ? 'تصفير بيانات التجربة (جاهز للتسليم)'
+                  : 'Reset Test Data (Pre-Handover)'}
+              </h2>
+              <p className="text-xs text-[#852E5B] mt-1 leading-relaxed">
+                {lang === 'ar'
+                  ? 'يحذف جميع المنتجات التجريبية، المخزون، الأقسام، الطلبات، العملاء، الكوبونات، البانرات، المصروفات، والصور المرفوعة ليصبح المتجر بصفر أرقام. يحتفظ بحساب المالك وفريق الإدارة وإعدادات المتجر.'
+                  : 'Deletes all test products, inventory, categories, orders, customers, coupons, banners, expenses, and uploaded images so the store starts at zero. Keeps owner/admin accounts and store settings intact.'}
+              </p>
+            </div>
+          </div>
+
+          {!showResetBox ? (
+            <button
+              type="button"
+              onClick={() => setShowResetBox(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 border border-[#B42318] text-[#B42318] text-xs font-medium hover:bg-[#FEF3F2] cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'ar' ? 'تصفير بيانات التجربة' : 'Reset Test Data'}
+              </span>
+            </button>
+          ) : (
+            <div className="p-4 bg-[#FEF3F2] border border-[#FECDCA] space-y-3">
+              <label className="inline-flex items-center gap-2 text-xs text-[#590D35] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={resetIncludeShipping}
+                  onChange={(e) => setResetIncludeShipping(e.target.checked)}
+                  className="accent-[#B42318]"
+                />
+                <span>
+                  {lang === 'ar'
+                    ? 'حذف أسعار الشحن التجريبية أيضاً'
+                    : 'Also clear shipping governorate fees'}
+                </span>
+              </label>
+
+              <div>
+                <label
+                  htmlFor="reset-confirm-input"
+                  className="block text-xs font-medium text-[#B42318] mb-1"
+                >
+                  {lang === 'ar'
+                    ? 'اكتبي RESET للتأكيد النهائي (لا يمكن التراجع):'
+                    : 'Type RESET to confirm (cannot be undone):'}
+                </label>
+                <input
+                  id="reset-confirm-input"
+                  type="text"
+                  autoComplete="off"
+                  value={resetConfirmText}
+                  onChange={(e) => setResetConfirmText(e.target.value)}
+                  placeholder="RESET"
+                  className="w-full sm:w-56 px-3 py-2 bg-white border border-[#FECDCA] text-sm font-mono focus:outline-none focus:border-[#B42318]"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={resetting || resetConfirmText.trim().toUpperCase() !== 'RESET'}
+                  onClick={() => void handleResetTestData()}
+                  className="px-4 py-2 bg-[#B42318] text-white text-xs font-medium hover:bg-[#912018] disabled:opacity-50 cursor-pointer"
+                >
+                  {resetting
+                    ? lang === 'ar'
+                      ? 'جاري التصفير...'
+                      : 'Resetting...'
+                    : lang === 'ar'
+                      ? 'تأكيد التصفير الآن'
+                      : 'Confirm Full Reset'}
+                </button>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={() => {
+                    setShowResetBox(false);
+                    setResetConfirmText('');
+                  }}
+                  className="px-4 py-2 bg-white border border-[#F2BCD3] text-xs font-medium text-[#852E5B] cursor-pointer"
+                >
+                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Edit Member Modal */}
       {editingMember && (
